@@ -1,0 +1,56 @@
+version: "3"
+services:
+  nakama:
+    image: registry.heroiclabs.com/heroiclabs/nakama:3.27.0
+    entrypoint:
+      - "/bin/sh"
+      - "-ecx"
+      - >
+        /nakama/nakama migrate up --database.address "postgresql://kid:bQAwD6LeyEYpNUU8gztf0Q@tic-tac-toe-lila-23946.j77.aws-us-east-1.cockroachlabs.cloud:26257/defaultdb?sslmode=verify-full" &&
+        exec /nakama/nakama --name nakama1 --database.address "postgresql://kid:bQAwD6LeyEYpNUU8gztf0Q@tic-tac-toe-lila-23946.j77.aws-us-east-1.cockroachlabs.cloud:26257/defaultdb?sslmode=verify-full" --logger.level DEBUG --session.token_expiry_sec 7200 --metrics.prometheus_port 9100        
+    restart: "no"
+    depends_on:
+      prometheus:
+        condition: service_started
+    volumes:
+      - ./modules:/nakama/data/modules
+    expose:
+      - "7349"
+      - "7350"
+      - "7351"
+      - "9100"
+    ports:
+      - "7349:7349"
+      - "7350:7350"
+      - "7351:7351"
+    healthcheck:
+      test: ["CMD", "/nakama/nakama", "healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+  prometheus:
+    image: prom/prometheus
+    entrypoint: /bin/sh -c
+    command: |
+      'sh -s <<EOF
+        cat > ./prometheus.yml <<EON
+      global:
+        scrape_interval:     15s
+        evaluation_interval: 15s
+
+      scrape_configs:
+        - job_name: prometheus
+          static_configs:
+          - targets: ['localhost:9090']
+
+        - job_name: nakama
+          metrics_path: /
+          static_configs:
+          - targets: ['nakama:9100']
+      EON
+      prometheus --config.file=./prometheus.yml
+      EOF'      
+    ports:
+      - "9090:9090"
+volumes:
+  data:
