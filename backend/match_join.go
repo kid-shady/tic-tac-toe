@@ -14,17 +14,26 @@ func (m *TicTacToeMatch) MatchJoin(ctx context.Context, logger runtime.Logger, d
         s.Presences[p.GetSessionId()] = p
         
         logger.Info("Player joined: %v", p.GetSessionId())
-		if s.PlayerX=="" {
-			s.PlayerX = p.GetSessionId()
-			s.PlayerXName = p.GetUsername()
-			s.PlayerXUserID = p.GetUserId()
-            logger.Info("Assigned %v as Player X", p.GetSessionId())
+        // Fetch the up-to-date username from the Nakama module
+        var currentUsername string
+        users, err := nk.UsersGetId(ctx, []string{p.GetUserId()}, nil)
+        if err == nil && len(users) > 0 {
+            currentUsername = users[0].Username
+        } else {
+            currentUsername = p.GetUsername() // Fallback if lookup fails
+        }
+
+        if s.PlayerX == "" {
+            s.PlayerX = p.GetSessionId()
+            s.PlayerXName = currentUsername
+            s.PlayerXUserID = p.GetUserId()
+            logger.Info("Assigned %v (%v) as Player X", p.GetSessionId(), currentUsername)
         } else if s.PlayerO == "" {
             s.PlayerO = p.GetSessionId()
-			s.PlayerOName = p.GetUsername()
-			s.PlayerOUserID = p.GetUserId()
-            logger.Info("Assigned %v as Player O", p.GetSessionId())
-		}
+            s.PlayerOName = currentUsername
+            s.PlayerOUserID = p.GetUserId()
+            logger.Info("Assigned %v (%v) as Player O", p.GetSessionId(), currentUsername)
+        }
     }
 
     // Broadcast the initial state so players see the board immediately!
@@ -32,3 +41,4 @@ func (m *TicTacToeMatch) MatchJoin(ctx context.Context, logger runtime.Logger, d
 
     return s
 }
+

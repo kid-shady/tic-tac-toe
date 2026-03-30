@@ -1,9 +1,10 @@
 import { Client } from "@heroiclabs/nakama-js";
 import { v4 as uuidv4 } from "uuid";
 
-const NAKAMA_HOST = import.meta.env.VITE_NAKAMA_HOST || "127.0.0.1";
-const NAKAMA_PORT = import.meta.env.VITE_NAKAMA_PORT || "7350";
-const NAKAMA_SECURE = import.meta.env.VITE_NAKAMA_SECURE === "true" || false;
+const isHttps = typeof window !== "undefined" && window.location.protocol === "https:";
+const NAKAMA_HOST = import.meta.env.VITE_NAKAMA_HOST || (isHttps ? window.location.hostname : "127.0.0.1");
+const NAKAMA_PORT = import.meta.env.VITE_NAKAMA_PORT || (isHttps ? "443" : "7350");
+const NAKAMA_SECURE = import.meta.env.VITE_NAKAMA_SECURE === "true" || isHttps;
 
 // Connect to your local or remote Nakama instance
 const client = new Client("defaultkey", NAKAMA_HOST, NAKAMA_PORT, NAKAMA_SECURE);
@@ -25,7 +26,7 @@ export const authenticate = async (username?: string) => {
         }
     }
 
-    const socket = client.createSocket();
+    const socket = client.createSocket(NAKAMA_SECURE);
     // Connect socket and keep-alive
     await socket.connect(session, true);
 

@@ -1,19 +1,23 @@
 version: "3"
 services:
   nakama:
-    image: registry.heroiclabs.com/heroiclabs/nakama:3.27.0
+    build: .
     entrypoint:
       - "/bin/sh"
       - "-ecx"
       - >
-        /nakama/nakama migrate up --database.address "postgresql://kid:bQAwD6LeyEYpNUU8gztf0Q@tic-tac-toe-lila-23946.j77.aws-us-east-1.cockroachlabs.cloud:26257/defaultdb?sslmode=verify-full" &&
-        exec /nakama/nakama --name nakama1 --database.address "postgresql://kid:bQAwD6LeyEYpNUU8gztf0Q@tic-tac-toe-lila-23946.j77.aws-us-east-1.cockroachlabs.cloud:26257/defaultdb?sslmode=verify-full" --logger.level DEBUG --session.token_expiry_sec 7200 --metrics.prometheus_port 9100        
-    restart: "no"
+        /nakama/nakama migrate up --database.address "${DATABASE_URL}" &&
+        exec /nakama/nakama --name nakama1
+          --database.address "${DATABASE_URL}"
+          --logger.level DEBUG
+          --session.token_expiry_sec 7200
+          --metrics.prometheus_port 9100
+    restart: unless-stopped
     depends_on:
       prometheus:
         condition: service_started
-    volumes:
-      - ./modules:/nakama/data/modules
+    environment:
+      - DATABASE_URL=${DATABASE_URL}
     expose:
       - "7349"
       - "7350"
@@ -49,7 +53,7 @@ services:
           - targets: ['nakama:9100']
       EON
       prometheus --config.file=./prometheus.yml
-      EOF'      
+      EOF'
     ports:
       - "9090:9090"
 volumes:
